@@ -1,0 +1,25 @@
+.env.example
+  s_cc6a57ab6f1fb3::t_9acf8a180d90dc 1-12
+.gitignore
+  s_cc6a57ab6f1fb3::t_cd1032ad011277 1-5
+README.md
+  s_cc6a57ab6f1fb3::t_905f38d24bfd62 1-87
+compose.yaml
+  s_cc6a57ab6f1fb3::t_dd766faf034730 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2de7282969cae58cafd1ea4d7e61831e83dc04d5",
+  "prompts": {},
+  "sessions": {
+    "s_cc6a57ab6f1fb3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20e7b-d322-7a13-aaa9-bed08d7996d3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "WannaBSteve <zhenshengluo@zju.edu.cn>"
+    }
+  }
+}
