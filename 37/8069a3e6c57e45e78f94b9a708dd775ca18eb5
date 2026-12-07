@@ -1,0 +1,29 @@
+README.md
+  s_7581b17a04c843::t_fefcaa1a042e19 11,22-23,83-93
+tests/test_lab.py
+  s_7581b17a04c843::t_fefcaa1a042e19 22-31
+scripts/lab.py
+  s_7581b17a04c843::t_af7680f4164268 62,64-73,77,172,188
+  s_7581b17a04c843::t_d52ecc286f0247 101-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "378069a3e6c57e45e78f94b9a708dd775ca18eb5",
+  "prompts": {},
+  "sessions": {
+    "s_7581b17a04c843": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a92-92c2-77d3-b0cb-d4d92d3b8fdb",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "WannaBSteve <zhenshengluo@zju.edu.cn>"
+    }
+  },
+  "trace_turns": {
+    "t_af7680f4164268": 11,
+    "t_d52ecc286f0247": 11,
+    "t_fefcaa1a042e19": 11
+  }
+}
