@@ -8,7 +8,7 @@ check, a local-only port, a smoke test, and a run manifest.
 
 ## Quick start
 
-Install a Docker Engine with Compose v2, then:
+Install Docker Desktop or a Docker Engine with Compose v2, then:
 
 ```sh
 cp .env.example .env
@@ -19,7 +19,8 @@ python3 scripts/lab.py capture mariadb
 python3 scripts/lab.py down
 ```
 
-`up` starts only the requested lane and checks it. `down` stops containers but
+Python 3.10+ is required. On macOS, the helper finds Docker Desktop's CLI even
+if it has not yet been added to `PATH`. `up` starts only the requested lane and checks it. `down` stops containers but
 keeps named data volumes. `capture` writes a JSON manifest under ignored
 `runs/`. No command here deletes data volumes.
 
@@ -79,9 +80,14 @@ the Docker daemon or sharing a host.
 
 ## Verification status
 
-No Docker runtime is installed on the current Apple Silicon Mac, so Compose
-startup and image execution have not yet been run there. Python unit checks
-and configuration inspection can run without Docker. A research result should
-be recorded only after `doctor`, `up`, `smoke`, and `capture` pass on the actual
-host. The [survey](docs/IMPLEMENTATIONS.md) distinguishes verified upstream
-entry points from integrations still to implement.
+On 2026-12-07, the MariaDB 10.11.20 lane was run on an Apple Silicon Mac with
+Docker Desktop 29.10.1. Both containers became healthy, and `smoke mariadb`
+confirmed that a fresh marker written on the primary appeared on the replica.
+`capture mariadb` produced a local run manifest under ignored `runs/`. The
+local `.env` uses the same MariaDB version from GHCR because Docker Hub did not
+respond on this host; the published default remains the official Docker Hub
+tag. MySQL and PostgreSQL lanes are configured but have not yet passed runtime
+smoke tests here. This confirms the lab's MariaDB replication wiring, not the
+correctness of an RPET oracle or any MariaDB patch. The
+[survey](docs/IMPLEMENTATIONS.md) distinguishes verified upstream entry
+points from integrations still to implement.

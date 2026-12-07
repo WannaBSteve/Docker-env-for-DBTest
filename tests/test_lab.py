@@ -19,6 +19,16 @@ class LabTests(unittest.TestCase):
         with self.assertRaises(lab.LabError):
             lab.parse_slave_status("Slave_IO_Running\tSlave_SQL_Running\nYes\n")
 
+    def test_sql_keeps_empty_status_columns(self):
+        with patch.object(lab, "compose", return_value=type("Result", (), {"stdout": "A\tB\tC\n1\t2\t\n"})()):
+            output = lab.sql("mariadb-replica", "SHOW SLAVE STATUS", headers=True)
+        self.assertEqual(output, "A\tB\tC\n1\t2\t")
+
+    def test_mac_docker_desktop_cli_fallback(self):
+        with patch.object(lab.shutil, "which", return_value=None), \
+             patch.object(lab.Path, "is_file", return_value=True):
+            self.assertEqual(lab.docker_cli(), "/Applications/Docker.app/Contents/Resources/bin/docker")
+
     def test_rpet_images_deduplicates_and_keeps_replica_override(self):
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "targets.json"

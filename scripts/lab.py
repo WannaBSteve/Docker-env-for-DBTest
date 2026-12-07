@@ -59,14 +59,22 @@ def read_env() -> dict[str, str]:
 
 
 def docker_ready() -> None:
-    if not shutil.which("docker"):
+    if not docker_cli():
         raise LabError("Docker CLI is missing. Install Docker Desktop/Engine with Compose v2, then rerun doctor.")
-    run(["docker", "info", "--format", "{{.ServerVersion}}"])
-    run(["docker", "compose", "version"])
+    run([docker_cli(), "info", "--format", "{{.ServerVersion}}"])
+    run([docker_cli(), "compose", "version"])
+
+
+def docker_cli() -> str | None:
+    """Find Docker Desktop on macOS even before its CLI is added to PATH."""
+    return shutil.which("docker") or next(
+        (str(path) for path in (Path("/Applications/Docker.app/Contents/Resources/bin/docker"),)
+         if path.is_file()), None
+    )
 
 
 def compose(*args: str) -> subprocess.CompletedProcess[str]:
-    return run(["docker", "compose", *args])
+    return run([docker_cli() or "docker", "compose", *args])
 
 
 def doctor() -> None:
@@ -90,7 +98,8 @@ def sql(service: str, statement: str, *, headers: bool = False) -> str:
         argv = ["psql", "-U", "postgres", "-d", "dbtest", "-Atqc", statement]
     else:
         raise LabError(f"Unknown service: {service}")
-    return compose("exec", "-T", service, *argv).stdout.strip()
+    # SHOW SLAVE STATUS has empty trailing columns; strip() would erase their tabs.
+    return compose("exec", "-T", service, *argv).stdout.rstrip("\r\n")
 
 
 def parse_slave_status(output: str) -> dict[str, str]:
@@ -160,7 +169,7 @@ def preflight_rpet(path: Path) -> None:
         raise LabError("No container images found in RPET target config")
     missing = []
     for image in images:
-        result = run(["docker", "image", "inspect", "--format", "{{.Id}} {{.Architecture}}", image], check=False)
+        result = run([docker_cli() or "docker", "image", "inspect", "--format", "{{.Id}} {{.Architecture}}", image], check=False)
         if result.returncode:
             missing.append(image)
             print(f"MISSING {image}")
@@ -176,7 +185,7 @@ def capture(lane: str, research_repo: Path | None) -> Path:
     image = values.get(IMAGE_KEYS[lane])
     if not image:
         raise LabError(f"Missing {IMAGE_KEYS[lane]} in .env")
-    image_result = run(["docker", "image", "inspect", "--format", "{{json .RepoDigests}}", image])
+    image_result = run([docker_cli() or "docker", "image", "inspect", "--format", "{{json .RepoDigests}}", image])
     versions = {}
     for service in LANES[lane]:
         query = "SELECT VERSION()" if lane != "postgres" else "SELECT version()"
