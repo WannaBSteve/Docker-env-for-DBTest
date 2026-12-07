@@ -1,0 +1,88 @@
+services:
+  mariadb-primary:
+    profiles: [mariadb]
+    image: ${DBTEST_MARIADB_IMAGE:-mariadb:10.11.20}
+    command: ["--server-id=1", "--log-bin", "--log-basename=dbtest-primary", "--binlog-format=MIXED"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DBTEST_ROOT_PASSWORD:?Set DBTEST_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: dbtest
+      MARIADB_REPLICATION_USER: dbtest_repl
+      MARIADB_REPLICATION_PASSWORD: ${DBTEST_REPLICATION_PASSWORD:?Set DBTEST_REPLICATION_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DBTEST_MARIADB_PRIMARY_PORT:-13306}:3306"
+    volumes:
+      - mariadb_primary_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: "no"
+
+  mariadb-replica:
+    profiles: [mariadb]
+    image: ${DBTEST_MARIADB_IMAGE:-mariadb:10.11.20}
+    command: ["--server-id=2", "--log-basename=dbtest-replica", "--binlog-format=MIXED", "--read-only=ON"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DBTEST_ROOT_PASSWORD:?Set DBTEST_ROOT_PASSWORD in .env}
+      MARIADB_MASTER_HOST: mariadb-primary
+      MARIADB_REPLICATION_USER: dbtest_repl
+      MARIADB_REPLICATION_PASSWORD: ${DBTEST_REPLICATION_PASSWORD:?Set DBTEST_REPLICATION_PASSWORD in .env}
+      MARIADB_HEALTHCHECK_GRANTS: REPLICA MONITOR
+    ports:
+      - "127.0.0.1:${DBTEST_MARIADB_REPLICA_PORT:-13307}:3306"
+    volumes:
+      - mariadb_replica_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--replication_io", "--replication_sql", "--replication"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      mariadb-primary:
+        condition: service_healthy
+    restart: "no"
+
+  mysql:
+    profiles: [mysql]
+    image: ${DBTEST_MYSQL_IMAGE:-mysql:8.4.13}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DBTEST_ROOT_PASSWORD:?Set DBTEST_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: dbtest
+    ports:
+      - "127.0.0.1:${DBTEST_MYSQL_PORT:-13308}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -uroot -p\"$$MYSQL_ROOT_PASSWORD\" -Nse 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+    restart: "no"
+
+  postgres:
+    profiles: [postgres]
+    image: ${DBTEST_POSTGRES_IMAGE:-postgres:17.12}
+    environment:
+      POSTGRES_PASSWORD: ${DBTEST_POSTGRES_PASSWORD:?Set DBTEST_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: dbtest
+    ports:
+      - "127.0.0.1:${DBTEST_POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dbtest"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: "no"
+
+volumes:
+  mariadb_primary_data:
+  mariadb_replica_data:
+  mysql_data:
+  postgres_data:
